@@ -15,7 +15,21 @@ public class Main {
         GameState state = new GameState(Story.SCENE_START, Story.MAX_ACTIONS, clues.length);
 
         printIntro();
-        printScene(scenes[state.currentScene], state);
+
+        while (true) {
+            Scene currentScene = scenes[state.currentScene];
+            printScene(currentScene, state);
+
+            if (currentScene.isEnding()) {
+                break;
+            }
+
+            printChoices(currentScene.choices(), state);
+            int selectedChoiceNumber = readNumber(input, 1, currentScene.choices().length);
+            Choice choice = currentScene.choices()[selectedChoiceNumber - 1];
+
+            state.currentScene = choice.nextScene();
+        }
 
         // TODO: Spielschleife
         //  1. aktuelle Szene anzeigen (printScene)
@@ -38,12 +52,15 @@ public class Main {
         System.out.println("Du hast " + Story.MAX_ACTIONS + " Aktionen, um den Fall zu lösen.");
         System.out.println("Viel Glück!");
         System.out.println();
+        System.out.println("----------------------------------------------------");
+        System.out.println();
     }
 
     static void printScene(Scene scene, GameState state) {
         System.out.println(scene.title());
         System.out.println(scene.text());
         System.out.println("Verbleibende Aktionen: " + state.actionsLeft);
+        System.out.println();
     }
 
     static void collectClue(Scene scene, Clue[] clues, GameState state) {
@@ -56,12 +73,25 @@ public class Main {
     }
 
     static void printChoices(Choice[] choices, GameState state) {
-        // TODO: nur verfügbare Wahlmöglichkeiten nummeriert ausgeben
+        for (int i = 0; i < choices.length; i++) {
+            Choice choice = choices[i];
+            if (isChoiceAvailable(choice, state)) {
+                System.out.println((i + 1) + ") " + choice.text());
+            }
+        }
     }
 
     static int readNumber(Scanner input, int min, int max) {
-        // TODO: Zahl einlesen und bei ungültiger Eingabe erneut fragen
-        return min;
+        System.out.print("\nDeine Auswahl: ");
+        int number = input.nextInt();
+        System.out.println();
+
+        if( number < min || number > max) {
+            System.out.println("Ungültige Eingabe! Bitte eine Zahl zwischen " + min + " und " + max + " eingeben.");
+            return readNumber(input, min, max);
+        }
+
+        return number;
     }
 
     static void printInventory(Clue[] clues, GameState state) {
