@@ -15,6 +15,7 @@ public class Main {
         GameState state = new GameState(Story.SCENE_START, Story.MAX_ACTIONS, clues.length);
 
         printIntro();
+        printScene(scenes[state.currentScene], state);
 
         // TODO: Spielschleife
         //  1. aktuelle Szene anzeigen (printScene)
@@ -29,10 +30,20 @@ public class Main {
 
     static void printIntro() {
         // TODO: Titel, Einleitung und Spielanleitung ausgeben
+        System.out.println("Tod im Grandhotel Aurora");
+        System.out.println("Ein Detektivspiel für die Konsole");
+        System.out.println("Autor: Markus");
+        System.out.println("Lehrveranstaltung: Strukturierte Programmierung 1");
+        System.out.println();
+        System.out.println("Du hast " + Story.MAX_ACTIONS + " Aktionen, um den Fall zu lösen.");
+        System.out.println("Viel Glück!");
+        System.out.println();
     }
 
     static void printScene(Scene scene, GameState state) {
-        // TODO: Titel, Text und verbleibende Zeit ausgeben
+        System.out.println(scene.title());
+        System.out.println(scene.text());
+        System.out.println("Verbleibende Aktionen: " + state.actionsLeft);
     }
 
     static void collectClue(Scene scene, Clue[] clues, GameState state) {
