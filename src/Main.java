@@ -19,10 +19,17 @@ public class Main {
         while (true) {
             Scene currentScene = scenes[state.currentScene];
             printScene(currentScene, state);
+            collectClue(currentScene, clues, state);
 
             if (currentScene.isEnding()) {
                 break;
             }
+
+            if (state.currentScene == Story.SCENE_ACCUSE) {
+                accuse(input, suspects, clues, state);
+                continue;
+            }
+
 
             printChoices(currentScene.choices(), state);
             int selectedChoiceNumber = readNumber(input, 1, currentScene.choices().length);
@@ -64,7 +71,13 @@ public class Main {
     }
 
     static void collectClue(Scene scene, Clue[] clues, GameState state) {
-        // TODO: falls die Szene einen Hinweis enthält, in state.foundClues markieren und melden
+        int clue = scene.foundClue();
+        if (clue == Story.NO_CLUE || state.foundClues[clue]) {
+            return;
+        }
+        state.foundClues[clue] = true;
+        System.out.println("Neuer Hinweis gefunden: " + clues[clue].name());
+        System.out.println();
     }
 
     static boolean isChoiceAvailable(Choice choice, GameState state) {
@@ -99,6 +112,67 @@ public class Main {
     }
 
     static void accuse(Scanner input, Suspect[] suspects, Clue[] clues, GameState state) {
-        // TODO: Täter, Motiv und Beweis auswählen lassen und passendes Ende bestimmen
+        int culprit = askCulprit(input, suspects);
+        int motive = askMotive(input, suspects);
+        int evidence = askEvidence(input, clues, state);
+
+        if (!suspects[culprit].isMurderer()) {
+            state.currentScene = wrongAccusationEnding(culprit);
+        } else if (suspects[motive].isMurderer() && isConvincingEvidence(evidence, state)) {
+            if (state.trustsLena) {
+                state.currentScene = Story.SCENE_END_SECRET;
+            } else {
+                state.currentScene = Story.SCENE_END_PERFECT;
+            }
+        } else {
+            state.currentScene = Story.SCENE_END_PARTIAL;
+        }
+    }
+
+    static int askCulprit(Scanner input, Suspect[] suspects) {
+        System.out.println("Wer ist der Täter?");
+        for (int i = 0; i < suspects.length; i++) {
+            System.out.println((i + 1) + ") " + suspects[i].name() + " (" + suspects[i].role() + ")");
+        }
+        return readNumber(input, 1, suspects.length) - 1;
+    }
+
+    static int askMotive(Scanner input, Suspect[] suspects) {
+        System.out.println("Was ist das Motiv?");
+        for (int i = 0; i < suspects.length; i++) {
+            System.out.println((i + 1) + ") " + suspects[i].motive());
+        }
+        return readNumber(input, 1, suspects.length) - 1;
+    }
+
+    static int askEvidence(Scanner input, Clue[] clues, GameState state) {
+        System.out.println("Was ist dein Beweis?");
+        boolean anyFound = false;
+        for (int i = 0; i < clues.length; i++) {
+            if (state.foundClues[i]) {
+                System.out.println((i + 1) + ") " + clues[i].name());
+                anyFound = true;
+            }
+        }
+        if (!anyFound) {
+            System.out.println("Du hast keine Hinweise gefunden. Wähle trotzdem eine Zahl.");
+        }
+        return readNumber(input, 1, clues.length) - 1;
+    }
+
+    static boolean isConvincingEvidence(int clue, GameState state) {
+        boolean isProof = clue == Story.CLUE_LETTER || clue == Story.CLUE_VIAL;
+        return isProof && state.foundClues[clue];
+    }
+
+    static int wrongAccusationEnding(int suspect) {
+        switch (suspect) {
+            case Story.SUSPECT_CLARA:
+                return Story.SCENE_END_WRONG_CLARA;
+            case Story.SUSPECT_EMIL:
+                return Story.SCENE_END_WRONG_EMIL;
+            default:
+                return Story.SCENE_END_WRONG_LENA;
+        }
     }
 }
